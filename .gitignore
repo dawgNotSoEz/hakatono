@@ -1,0 +1,50 @@
+# --- Virtual Environment ---
+# Ignore the virtual environment folder, commonly named venv, .venv, etc.
+/venv/
+/.venv/
+env/
+.env
+
+# --- Python Cache & Compiled Files ---
+# Ignore bytecode and compiled python files
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# --- Python Packaging & Installation ---
+*.egg-info/
+dist/
+build/
+wheels/
+*.egg
+MANIFEST
+
+# --- Project-Specific Generated Files ---
+# Ignore the synthetic dataset and the trained model file
+*.csv
+*.pkl
+
+# --- IDE & Editor Configuration ---
+# Visual Studio Code
+.vscode/
+# JetBrains (PyCharm)
+.idea/
+# Sublime Text
+*.sublime-project
+*.sublime-workspace
+# Atom
+.atom/
+# Eclipse
+.project
+.pydevproject
+
+# --- Operating System Files ---
+# macOS
+.DS_Store
+# Windows
+Thumbs.db
+
+# --- Logs & Databases ---
+*.log
+*.sqlite3
