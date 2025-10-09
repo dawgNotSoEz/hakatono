@@ -1,14 +1,8 @@
 import type { NextPage } from 'next'
 import Head from 'next/head'
-import { useState } from 'react'
-import { motion } from 'framer-motion'
 import Navbar from '../components/Navbar'
 import Footer from '../components/Footer'
 import HeroSection from '../components/HeroSection'
-import ServicesSection from '../components/ServicesSection'
-import CaseStudiesSection from '../components/CaseStudiesSection'
-import TeamSection from '../components/TeamSection'
-import TestimonialsSection from '../components/TestimonialsSection'
 import ContactSection from '../components/ContactSection'
 
 const Home: NextPage = () => {
@@ -26,10 +20,6 @@ const Home: NextPage = () => {
         
         <main>
           <HeroSection />
-          <ServicesSection />
-          <CaseStudiesSection />
-          <TeamSection />
-          <TestimonialsSection />
           <ContactSection />
         </main>
         

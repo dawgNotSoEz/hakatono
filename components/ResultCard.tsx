@@ -1,37 +1,107 @@
 import { motion } from 'framer-motion'
-import { CheckCircle, AlertTriangle, XCircle, RotateCcw } from 'lucide-react'
-
-interface BehaviorData {
-  typingSpeed: number
-  hesitationTime: number
-  deviceConsistency: number
-  formCompletionTime: number
-  errorRate: number
-}
+import { CheckCircle, AlertTriangle, XCircle, RotateCcw, Shield, Zap, MousePointer, Scroll, Activity } from 'lucide-react'
+import { BehaviorMetrics } from '../contexts/BehaviorContext'
 
 interface ResultCardProps {
   fraudRisk: number
-  behaviorData: BehaviorData
+  behaviorData: BehaviorMetrics
   onReset: () => void
 }
 
 const ResultCard: React.FC<ResultCardProps> = ({ fraudRisk, behaviorData, onReset }) => {
   const getRiskLevel = () => {
-    if (fraudRisk < 30) return { level: 'low', color: 'text-green-500', bgColor: 'bg-green-50', borderColor: 'border-green-200' }
-    if (fraudRisk < 70) return { level: 'medium', color: 'text-yellow-500', bgColor: 'bg-yellow-50', borderColor: 'border-yellow-200' }
+    if (fraudRisk < 25) return { level: 'low', color: 'text-green-500', bgColor: 'bg-green-50', borderColor: 'border-green-200' }
+    if (fraudRisk < 60) return { level: 'medium', color: 'text-yellow-500', bgColor: 'bg-yellow-50', borderColor: 'border-yellow-200' }
     return { level: 'high', color: 'text-red-500', bgColor: 'bg-red-50', borderColor: 'border-red-200' }
   }
 
   const getRiskIcon = () => {
-    if (fraudRisk < 30) return <CheckCircle className="h-8 w-8 text-green-500" />
-    if (fraudRisk < 70) return <AlertTriangle className="h-8 w-8 text-yellow-500" />
+    if (fraudRisk < 25) return <CheckCircle className="h-8 w-8 text-green-500" />
+    if (fraudRisk < 60) return <AlertTriangle className="h-8 w-8 text-yellow-500" />
     return <XCircle className="h-8 w-8 text-red-500" />
   }
 
   const getRiskMessage = () => {
-    if (fraudRisk < 30) return 'Application Verified — No Fraud Risk Detected'
-    if (fraudRisk < 70) return 'Moderate Fraud Risk — Manual Review Needed'
+    if (fraudRisk < 25) return 'Application Verified — No Fraud Risk Detected'
+    if (fraudRisk < 60) return 'Moderate Fraud Risk — Manual Review Needed'
     return 'High Fraud Risk — Application Flagged for Review'
+  }
+
+  const downloadReport = () => {
+    // Create report data
+    const reportData = {
+      timestamp: new Date().toISOString(),
+      fraudRisk: fraudRisk,
+      riskLevel: fraudRisk < 25 ? 'Low' : fraudRisk < 60 ? 'Medium' : 'High',
+      status: fraudRisk < 25 ? 'Verified' : fraudRisk < 60 ? 'Moderate Risk' : 'High Risk',
+      behavioralMetrics: {
+        typingSpeed: behaviorData.typingSpeed,
+        totalKeystrokes: behaviorData.totalKeystrokes,
+        backspaceCount: behaviorData.backspaceCount,
+        errorRate: behaviorData.totalKeystrokes > 0 ? ((behaviorData.backspaceCount / behaviorData.totalKeystrokes) * 100).toFixed(1) : 0,
+        mouseMovements: behaviorData.mouseMoves,
+        mouseClicks: behaviorData.mouseClicks,
+        scrollPercentage: behaviorData.scrollPercentage,
+        scrollDirectionChanges: behaviorData.scrollDirectionChanges,
+        timeOnPage: behaviorData.timeOnPage,
+        focusChanges: behaviorData.focusChanges,
+        deviceFingerprint: behaviorData.deviceFingerprint
+      },
+      analysis: {
+        message: getRiskMessage(),
+        confidence: fraudRisk < 25 ? 'High' : fraudRisk < 60 ? 'Medium' : 'Low'
+      }
+    }
+
+    // Create downloadable content
+    const reportContent = `
+# Fraud Detection Report
+Generated: ${new Date().toLocaleString()}
+
+## Summary
+- **Status**: ${reportData.status}
+- **Risk Level**: ${reportData.riskLevel}
+- **Fraud Score**: ${fraudRisk}/100
+- **Confidence**: ${reportData.analysis.confidence}
+
+## Analysis
+${reportData.analysis.message}
+
+## Behavioral Metrics
+- **Typing Speed**: ${reportData.behavioralMetrics.typingSpeed} WPM
+- **Total Keystrokes**: ${reportData.behavioralMetrics.totalKeystrokes}
+- **Backspace Count**: ${reportData.behavioralMetrics.backspaceCount}
+- **Error Rate**: ${reportData.behavioralMetrics.errorRate}%
+- **Mouse Movements**: ${reportData.behavioralMetrics.mouseMovements}
+- **Mouse Clicks**: ${reportData.behavioralMetrics.mouseClicks}
+- **Scroll Percentage**: ${reportData.behavioralMetrics.scrollPercentage}%
+- **Scroll Direction Changes**: ${reportData.behavioralMetrics.scrollDirectionChanges}
+- **Time on Page**: ${Math.round(reportData.behavioralMetrics.timeOnPage)}s
+- **Focus Changes**: ${reportData.behavioralMetrics.focusChanges}
+- **Device Fingerprint**: ${reportData.behavioralMetrics.deviceFingerprint}
+
+## Risk Assessment
+${fraudRisk < 25 ? 
+  '✅ This application shows legitimate user behavior patterns with low fraud risk.' :
+  fraudRisk < 60 ?
+  '⚠️ This application shows some suspicious patterns that require manual review.' :
+  '🚨 This application shows high fraud risk indicators and should be flagged for investigation.'
+}
+
+---
+Report generated by EduSecure AI Fraud Detection System
+    `.trim()
+
+    // Create and download file
+    const blob = new Blob([reportContent], { type: 'text/markdown' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `fraud-detection-report-${new Date().toISOString().split('T')[0]}.md`
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    URL.revokeObjectURL(url)
   }
 
   const riskInfo = getRiskLevel()
@@ -81,8 +151,8 @@ const ResultCard: React.FC<ResultCardProps> = ({ fraudRisk, behaviorData, onRese
         <div className="w-full bg-gray-200 rounded-full h-3 mb-4">
           <motion.div
             className={`h-3 rounded-full ${
-              fraudRisk < 30 ? 'bg-green-500' : 
-              fraudRisk < 70 ? 'bg-yellow-500' : 'bg-red-500'
+              fraudRisk < 25 ? 'bg-green-500' : 
+              fraudRisk < 60 ? 'bg-yellow-500' : 'bg-red-500'
             }`}
             initial={{ width: 0 }}
             animate={{ width: `${fraudRisk}%` }}
@@ -104,47 +174,81 @@ const ResultCard: React.FC<ResultCardProps> = ({ fraudRisk, behaviorData, onRese
         </div>
       </div>
 
+
       <div className="space-y-4 mb-6">
         <h3 className="text-lg font-semibold text-text">Behavioral Analysis Summary</h3>
         
         <div className="grid grid-cols-2 gap-4 text-sm">
-          <div className="flex justify-between">
-            <span className="text-textSecondary">Typing Speed:</span>
+          <div className="flex justify-between items-center">
+            <div className="flex items-center space-x-2">
+              <Zap className="h-4 w-4 text-blue-500" />
+              <span className="text-textSecondary">Typing Speed:</span>
+            </div>
             <span className="font-medium text-text">{Math.round(behaviorData.typingSpeed)} WPM</span>
           </div>
-          <div className="flex justify-between">
-            <span className="text-textSecondary">Hesitation Time:</span>
-            <span className="font-medium text-text">{Math.round(behaviorData.hesitationTime)}ms</span>
+          <div className="flex justify-between items-center">
+            <div className="flex items-center space-x-2">
+              <Activity className="h-4 w-4 text-purple-500" />
+              <span className="text-textSecondary">Error Rate:</span>
+            </div>
+            <span className="font-medium text-text">
+              {behaviorData.totalKeystrokes > 0 ? ((behaviorData.backspaceCount / behaviorData.totalKeystrokes) * 100).toFixed(1) : 0}%
+            </span>
           </div>
-          <div className="flex justify-between">
-            <span className="text-textSecondary">Device Consistency:</span>
-            <span className="font-medium text-text">{Math.round(behaviorData.deviceConsistency)}%</span>
+          <div className="flex justify-between items-center">
+            <div className="flex items-center space-x-2">
+              <MousePointer className="h-4 w-4 text-green-500" />
+              <span className="text-textSecondary">Mouse Activity:</span>
+            </div>
+            <span className="font-medium text-text">{behaviorData.mouseMoves} moves</span>
           </div>
-          <div className="flex justify-between">
-            <span className="text-textSecondary">Error Rate:</span>
-            <span className="font-medium text-text">{behaviorData.errorRate.toFixed(1)}%</span>
+          <div className="flex justify-between items-center">
+            <div className="flex items-center space-x-2">
+              <Scroll className="h-4 w-4 text-orange-500" />
+              <span className="text-textSecondary">Scroll Changes:</span>
+            </div>
+            <span className="font-medium text-text">{behaviorData.scrollDirectionChanges}</span>
+          </div>
+          <div className="flex justify-between items-center">
+            <div className="flex items-center space-x-2">
+              <Shield className="h-4 w-4 text-blue-500" />
+              <span className="text-textSecondary">Device Consistency:</span>
+            </div>
+            <span className="font-medium text-text">{Math.round(100 - (behaviorData.focusChanges * 2))}%</span>
+          </div>
+          <div className="flex justify-between items-center">
+            <div className="flex items-center space-x-2">
+              <Activity className="h-4 w-4 text-gray-500" />
+              <span className="text-textSecondary">Form Time:</span>
+            </div>
+            <span className="font-medium text-text">{Math.round(behaviorData.timeOnPage)}s</span>
           </div>
         </div>
       </div>
 
-      <div className="flex space-x-4">
-        <motion.button
-          onClick={onReset}
-          className="flex-1 btn-secondary"
-          whileHover={{ scale: 1.02 }}
-          whileTap={{ scale: 0.98 }}
-        >
-          <RotateCcw className="h-4 w-4 mr-2" />
-          Submit Another Application
-        </motion.button>
-        
-        <motion.button
-          className="flex-1 btn-primary"
-          whileHover={{ scale: 1.02 }}
-          whileTap={{ scale: 0.98 }}
-        >
-          Download Report
-        </motion.button>
+      {/* Action Buttons with Proper Spacing */}
+      <div className="space-y-6 pt-4">
+        {/* Top Row - Submit Another and Download Report */}
+        <div className="grid grid-cols-2 gap-6">
+          <motion.button
+            onClick={onReset}
+            className="w-full btn-secondary px-8 py-4 text-base font-medium"
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
+          >
+            <RotateCcw className="h-5 w-5 mr-3" />
+            Submit Another Application
+          </motion.button>
+          
+          <motion.button
+            onClick={downloadReport}
+            className="w-full btn-primary px-8 py-4 text-base font-medium"
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
+          >
+            Download Report
+          </motion.button>
+        </div>
       </div>
     </motion.div>
   )

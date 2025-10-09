@@ -4,6 +4,7 @@ import { GraduationCap } from 'lucide-react'
 import StudentForm from './StudentForm'
 import BehaviorPanel from './BehaviorPanel'
 import ResultCard from './ResultCard'
+import { BehaviorProvider, useBehaviorContext } from '../contexts/BehaviorContext'
 
 interface ApplicationData {
   name: string
@@ -15,15 +16,8 @@ interface ApplicationData {
   documents: File[]
 }
 
-interface BehaviorData {
-  typingSpeed: number
-  hesitationTime: number
-  deviceConsistency: number
-  formCompletionTime: number
-  errorRate: number
-}
-
-const StudentPortal: React.FC = () => {
+const StudentPortalContent: React.FC = () => {
+  const { state: behaviorState, startTracking, stopTracking, resetMetrics } = useBehaviorContext()
   const [applicationData, setApplicationData] = useState<ApplicationData>({
     name: '',
     email: '',
@@ -34,59 +28,79 @@ const StudentPortal: React.FC = () => {
     documents: []
   })
   
-  const [behaviorData, setBehaviorData] = useState<BehaviorData>({
-    typingSpeed: 0,
-    hesitationTime: 0,
-    deviceConsistency: 100,
-    formCompletionTime: 0,
-    errorRate: 0
-  })
-  
   const [currentStep, setCurrentStep] = useState<'form' | 'analyzing' | 'result'>('form')
   const [fraudRisk, setFraudRisk] = useState<number>(0)
   const [isAnalyzing, setIsAnalyzing] = useState(false)
-
-  const startBehaviorTracking = () => {
-    // Simulate behavioral tracking
-    const interval = setInterval(() => {
-      setBehaviorData(prev => ({
-        typingSpeed: Math.max(20, prev.typingSpeed + (Math.random() - 0.5) * 10),
-        hesitationTime: Math.max(0, prev.hesitationTime + (Math.random() - 0.5) * 200),
-        deviceConsistency: Math.max(80, prev.deviceConsistency + (Math.random() - 0.5) * 5),
-        formCompletionTime: prev.formCompletionTime + 1,
-        errorRate: Math.max(0, prev.errorRate + (Math.random() - 0.5) * 2)
-      }))
-    }, 1000)
-
-    return () => clearInterval(interval)
-  }
 
   const handleSubmit = async () => {
     setIsAnalyzing(true)
     setCurrentStep('analyzing')
     
-    // Simulate AI analysis
+    // Stop tracking during analysis
+    stopTracking()
+    
+    // Simulate AI analysis with real behavioral data
     await new Promise(resolve => setTimeout(resolve, 3000))
     
-    // Calculate mock fraud risk based on behavioral data
-    const risk = Math.min(100, Math.max(0, 
-      (behaviorData.hesitationTime / 100) + 
-      (100 - behaviorData.deviceConsistency) + 
-      (behaviorData.errorRate * 5) +
-      (behaviorData.formCompletionTime < 60 ? 20 : 0)
-    ))
-    
+    // Calculate fraud risk based on behavioral data
+    const risk = calculateFraudRisk(behaviorState.metrics)
     setFraudRisk(risk)
     setCurrentStep('result')
     setIsAnalyzing(false)
   }
 
+  // Calculate fraud risk from behavioral metrics
+  const calculateFraudRisk = (metrics: any) => {
+    let riskScore = 0
+
+    // Typing speed analysis
+    if (metrics.typingSpeed < 10 || metrics.typingSpeed > 120) {
+      riskScore += 30
+    } else if (metrics.typingSpeed < 15 || metrics.typingSpeed > 100) {
+      riskScore += 15
+    }
+
+    // Error rate analysis
+    const errorRate = metrics.totalKeystrokes > 0 ? (metrics.backspaceCount / metrics.totalKeystrokes) * 100 : 0
+    if (errorRate > 30) {
+      riskScore += 25
+    } else if (errorRate > 20) {
+      riskScore += 10
+    }
+
+    // Mouse activity analysis
+    if (metrics.mouseMoves < 5) {
+      riskScore += 20
+    }
+
+    // Scroll behavior analysis
+    if (metrics.scrollDirectionChanges < 2 && metrics.timeOnPage > 30) {
+      riskScore += 15
+    }
+
+    // Timing analysis
+    if (metrics.timeOnPage < 15) {
+      riskScore += 25
+    } else if (metrics.timeOnPage < 30) {
+      riskScore += 10
+    }
+
+    return Math.min(100, Math.max(0, riskScore))
+  }
+
+  // Start tracking when form is active
   useEffect(() => {
     if (currentStep === 'form') {
-      const cleanup = startBehaviorTracking()
-      return cleanup
+      resetMetrics()
+      startTracking()
     }
-  }, [currentStep])
+    
+    return () => {
+      if (currentStep !== 'form') {
+        stopTracking()
+      }
+    }
+  }, [currentStep, startTracking, stopTracking, resetMetrics])
 
   return (
     <div className="max-w-7xl mx-auto">
@@ -185,8 +199,11 @@ const StudentPortal: React.FC = () => {
               >
                 <ResultCard
                   fraudRisk={fraudRisk}
-                  behaviorData={behaviorData}
-                  onReset={() => setCurrentStep('form')}
+                  behaviorData={behaviorState.metrics}
+                  onReset={() => {
+                    setCurrentStep('form')
+                    setFraudRisk(0)
+                  }}
                 />
               </motion.div>
             )}
@@ -195,12 +212,20 @@ const StudentPortal: React.FC = () => {
         
         <div className="lg:col-span-1">
           <BehaviorPanel 
-            data={behaviorData} 
+            data={behaviorState.metrics} 
             isActive={currentStep === 'form'} 
           />
         </div>
       </div>
     </div>
+  )
+}
+
+const StudentPortal: React.FC = () => {
+  return (
+    <BehaviorProvider>
+      <StudentPortalContent />
+    </BehaviorProvider>
   )
 }
 

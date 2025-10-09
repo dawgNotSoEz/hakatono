@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { Search, Filter, Eye, CheckCircle, XCircle, Clock, Shield } from 'lucide-react'
 import FraudModal from './FraudModal'
+import { BehavioralData, FraudAnalysis } from '../hooks/useBehavioralAnalytics'
 
 interface Applicant {
   id: string
@@ -14,6 +15,8 @@ interface Applicant {
   status: 'pending' | 'approved' | 'rejected'
   submittedAt: string
   behaviorScore: number
+  behavioralData?: BehavioralData
+  fraudAnalysis?: FraudAnalysis
 }
 
 const OfficerDashboard: React.FC = () => {
@@ -21,7 +24,7 @@ const OfficerDashboard: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('')
   const [filterStatus, setFilterStatus] = useState<'all' | 'pending' | 'approved' | 'rejected'>('all')
 
-  // Mock data for applicants
+  // Mock data for applicants with behavioral data
   const mockApplicants: Applicant[] = [
     {
       id: 'APP001',
@@ -33,7 +36,38 @@ const OfficerDashboard: React.FC = () => {
       fraudRisk: 15,
       status: 'pending',
       submittedAt: '2024-01-15T10:30:00Z',
-      behaviorScore: 85
+      behaviorScore: 85,
+      behavioralData: {
+        typingSpeed: 45,
+        keystrokeIntervals: [120, 150, 180, 200, 160, 140, 170, 190, 130, 180],
+        errorRate: 5.2,
+        hesitationTime: 450,
+        deviceConsistency: 92,
+        mouseMovements: 35,
+        mouseClicks: 12,
+        scrollEvents: 8,
+        scrollDirectionChanges: 4,
+        formCompletionTime: 180,
+        focusChanges: 15,
+        fieldVisits: 6,
+        copyPasteEvents: 2,
+        timeOnPage: 180,
+        idleTime: 30,
+        sessionDuration: 180
+      },
+      fraudAnalysis: {
+        riskScore: 15,
+        riskLevel: 'low',
+        factors: {
+          typingAnomaly: 5,
+          deviceInconsistency: 8,
+          interactionPatterns: 2,
+          timingAnomaly: 0,
+          behavioralInconsistency: 0
+        },
+        recommendations: [],
+        isLegitimate: true
+      }
     },
     {
       id: 'APP002',
@@ -69,7 +103,44 @@ const OfficerDashboard: React.FC = () => {
       fraudRisk: 78,
       status: 'rejected',
       submittedAt: '2024-01-14T16:45:00Z',
-      behaviorScore: 28
+      behaviorScore: 28,
+      behavioralData: {
+        typingSpeed: 8,
+        keystrokeIntervals: [50, 45, 52, 48, 51, 49, 47, 50, 46, 49],
+        errorRate: 35.8,
+        hesitationTime: 25,
+        deviceConsistency: 45,
+        mouseMovements: 2,
+        mouseClicks: 1,
+        scrollEvents: 1,
+        scrollDirectionChanges: 0,
+        formCompletionTime: 25,
+        focusChanges: 3,
+        fieldVisits: 2,
+        copyPasteEvents: 15,
+        timeOnPage: 25,
+        idleTime: 5,
+        sessionDuration: 25
+      },
+      fraudAnalysis: {
+        riskScore: 78,
+        riskLevel: 'high',
+        factors: {
+          typingAnomaly: 35,
+          deviceInconsistency: 30,
+          interactionPatterns: 25,
+          timingAnomaly: 25,
+          behavioralInconsistency: 20
+        },
+        recommendations: [
+          'Extremely unusual typing speed detected',
+          'Very high error rate suggests automated input',
+          'Very low mouse activity',
+          'Extremely fast form completion',
+          'Excessive copy-paste activity'
+        ],
+        isLegitimate: false
+      }
     },
     {
       id: 'APP005',
