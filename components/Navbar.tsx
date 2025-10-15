@@ -8,13 +8,7 @@ const Navbar: React.FC = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const router = useRouter()
 
-  const navItems = [
-    { label: 'About us', href: '#about' },
-    { label: 'Services', href: '#services' },
-    { label: 'Use Cases', href: '#cases' },
-    { label: 'Pricing', href: '#pricing' },
-    { label: 'Blog', href: '#blog' }
-  ]
+  // Navigation items removed as requested
 
   // Determine active button classes
   const getButtonClass = (path: string) => {
@@ -42,18 +36,7 @@ const Navbar: React.FC = () => {
             </Link>
           </motion.div>
           
-          {/* Desktop Navigation */}
-          <div className="hidden md:flex items-center space-x-8">
-            {navItems.map((item) => (
-              <a
-                key={item.label}
-                href={item.href}
-                className="text-textSecondary hover:text-primary transition-colors duration-200 font-medium"
-              >
-                {item.label}
-              </a>
-            ))}
-          </div>
+          {/* Desktop Navigation - Removed as requested */}
 
           {/* Portal Access Buttons */}
           <div className="hidden md:flex items-center space-x-4">
@@ -103,17 +86,7 @@ const Navbar: React.FC = () => {
           className="md:hidden overflow-hidden border-t border-border"
         >
           <div className="py-4 space-y-2">
-            {navItems.map((item) => (
-              <a
-                key={item.label}
-                href={item.href}
-                className="block px-4 py-2 text-textSecondary hover:text-primary hover:bg-muted rounded-lg transition-colors duration-200"
-                onClick={() => setIsMobileMenuOpen(false)}
-              >
-                {item.label}
-              </a>
-            ))}
-            <div className="pt-4 space-y-2">
+            <div className="space-y-2">
               <Link href="/student-portal">
                 <button
                   className={`w-full px-6 py-3 rounded-lg font-medium border transition-all duration-300 flex items-center justify-center space-x-2 ${getButtonClass('/student-portal')}`}

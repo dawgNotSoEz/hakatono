@@ -1,8 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Upload, CheckCircle, AlertTriangle, XCircle, Brain, Zap, Shield, Eye, Camera, Download } from 'lucide-react'
-import CameraDetection from '../../components/CameraDetection'
-import BackgroundDetection from '../../components/BackgroundDetection'
 
 interface FormData {
   fullName: string
@@ -71,12 +69,7 @@ const StudentPortalForm: React.FC = () => {
   const [isAnalyzing, setIsAnalyzing] = useState(false)
   const [analysisResult, setAnalysisResult] = useState<AnalysisResult | null>(null)
   const [isMonitoring, setIsMonitoring] = useState(false)
-  const [showCameraDetection, setShowCameraDetection] = useState(false)
   const [humanVerificationResult, setHumanVerificationResult] = useState<HumanVerificationResult | null>(null)
-  const [cameraPermissionRequested, setCameraPermissionRequested] = useState(false)
-  const [cameraPermissionGranted, setCameraPermissionGranted] = useState(false)
-  const [isBackgroundDetection, setIsBackgroundDetection] = useState(false)
-  const [cameraPermissionDenied, setCameraPermissionDenied] = useState(false)
 
   // Refs for tracking
   const startTimeRef = useRef<number>(Date.now())
@@ -213,10 +206,10 @@ const StudentPortalForm: React.FC = () => {
       const avgHesitation = intervals.length > 1 
         ? intervals.reduce((acc, time, i) => acc + (time - intervals[i-1]), 0) / (intervals.length - 1)
         : 0
-
+      
       // Calculate scroll behavior score (more direction changes = more human-like)
       const scrollScore = Math.min(100, scrollDirectionChangesRef.current * 10)
-
+      
       // Calculate device consistency (simplified - in real app would check IP, user agent, etc.)
       const deviceScore = 100 - (focusChangeCountRef.current * 2)
 
@@ -251,6 +244,42 @@ const StudentPortalForm: React.FC = () => {
     // Track backspace and delete as potential errors
     if (e.key === 'Backspace' || e.key === 'Delete') {
       errorCountRef.current++
+    }
+    
+    // Restrict input for name field - only allow letters and spaces
+    if (e.currentTarget.getAttribute('name') === 'fullName') {
+      const allowedKeys = ['Backspace', 'Delete', 'Tab', 'Escape', 'Enter', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']
+      const isLetter = /^[A-Za-z\s]$/.test(e.key)
+      if (!allowedKeys.includes(e.key) && !isLetter) {
+        e.preventDefault()
+      }
+    }
+    
+    // Restrict input for college name field - only allow letters and spaces
+    if (e.currentTarget.getAttribute('name') === 'collegeName') {
+      const allowedKeys = ['Backspace', 'Delete', 'Tab', 'Escape', 'Enter', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']
+      const isLetter = /^[A-Za-z\s]$/.test(e.key)
+      if (!allowedKeys.includes(e.key) && !isLetter) {
+        e.preventDefault()
+      }
+    }
+    
+    // Restrict input for course field - only allow letters and spaces
+    if (e.currentTarget.getAttribute('name') === 'course') {
+      const allowedKeys = ['Backspace', 'Delete', 'Tab', 'Escape', 'Enter', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']
+      const isLetter = /^[A-Za-z\s]$/.test(e.key)
+      if (!allowedKeys.includes(e.key) && !isLetter) {
+        e.preventDefault()
+      }
+    }
+    
+    // Restrict input for PAN number field - only allow alphanumeric characters
+    if (e.currentTarget.getAttribute('name') === 'panNumber') {
+      const allowedKeys = ['Backspace', 'Delete', 'Tab', 'Escape', 'Enter', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']
+      const isAlphanumeric = /^[A-Za-z0-9]$/.test(e.key)
+      if (!allowedKeys.includes(e.key) && !isAlphanumeric) {
+        e.preventDefault()
+      }
     }
   }
 
@@ -330,18 +359,113 @@ const StudentPortalForm: React.FC = () => {
     }
   }
 
+  // Form validation with strict constraints
+  const validateForm = (): string[] => {
+    const errors: string[] = []
+    
+    // 1. Full Name Validation
+    if (!formData.fullName.trim()) {
+      errors.push('Full name is required')
+    } else {
+      const nameRegex = /^[A-Za-z\s]+$/
+      if (!nameRegex.test(formData.fullName)) {
+        errors.push('Name can only contain alphabets and spaces (A-Z, a-z)')
+      } else if (formData.fullName.trim().length < 2) {
+        errors.push('Name must be at least 2 characters long')
+      } else if (formData.fullName.trim().length > 50) {
+        errors.push('Name cannot exceed 50 characters')
+      }
+    }
+    
+    // 2. Email Validation
+    if (!formData.email.trim()) {
+      errors.push('Email is required')
+    } else {
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+      if (!emailRegex.test(formData.email)) {
+        errors.push('Please enter a valid email address (example@domain.com)')
+      }
+    }
+    
+    // 3. College Name Validation
+    if (!formData.collegeName.trim()) {
+      errors.push('College name is required')
+    } else {
+      const collegeRegex = /^[A-Za-z\s]+$/
+      if (!collegeRegex.test(formData.collegeName)) {
+        errors.push('College name can only contain alphabets and spaces (A-Z, a-z)')
+      } else if (formData.collegeName.trim().length < 2) {
+        errors.push('College name must be at least 2 characters long')
+      } else if (formData.collegeName.trim().length > 100) {
+        errors.push('College name cannot exceed 100 characters')
+      }
+    }
+    
+    // 4. Course Validation
+    if (!formData.course.trim()) {
+      errors.push('Course is required')
+    } else {
+      const courseRegex = /^[A-Za-z\s]+$/
+      if (!courseRegex.test(formData.course)) {
+        errors.push('Course can only contain alphabets and spaces (A-Z, a-z)')
+      } else if (formData.course.trim().length < 2) {
+        errors.push('Course must be at least 2 characters long')
+      } else if (formData.course.trim().length > 100) {
+        errors.push('Course cannot exceed 100 characters')
+      }
+    }
+    
+    // 5. Loan Amount Validation
+    if (!formData.loanAmount.trim()) {
+      errors.push('Loan amount is required')
+    } else {
+      const amount = parseFloat(formData.loanAmount)
+      if (isNaN(amount) || amount <= 0) {
+        errors.push('Loan amount must be a valid positive number')
+      } else if (amount < 1000) {
+        errors.push('Minimum loan amount is ₹1,000')
+      } else if (amount > 10000000) {
+        errors.push('Maximum loan amount is ₹1,00,00,000')
+      }
+    }
+    
+    // 6. PAN Number Validation
+    if (!formData.panNumber.trim()) {
+      errors.push('PAN number is required')
+    } else {
+      const panRegex = /^[A-Z]{5}[0-9]{4}[A-Z]{1}$/
+      if (!panRegex.test(formData.panNumber.toUpperCase())) {
+        errors.push('PAN number must be in format: ABCDE1234F (5 letters, 4 digits, 1 letter)')
+      }
+    }
+    
+    // 7. Document Validation
+    if (formData.documents.length === 0) {
+      errors.push('At least one document is required')
+    }
+    
+    return errors
+  }
+
+  // Helper function to get field-specific validation errors
+  const getFieldError = (fieldName: string): string | null => {
+    const errors = validateForm()
+    return errors.find(error => error.toLowerCase().includes(fieldName.toLowerCase())) || null
+  }
+
   // Check if form should be disabled
-  const isFormDisabled = cameraPermissionDenied
+  const isFormDisabled = false
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     
-    // Prevent submission if camera permission is denied
-    if (cameraPermissionDenied) {
-      alert('Camera access is required for form submission. Please allow camera access to continue.')
+    // Validate form before submission
+    const validationErrors = validateForm()
+    if (validationErrors.length > 0) {
+      alert(`Please fix the following errors:\n${validationErrors.join('\n')}`)
       return
     }
-    
+
     setIsAnalyzing(true)
     
     // Simulate AI analysis with real behavioral data
@@ -361,157 +485,8 @@ const StudentPortalForm: React.FC = () => {
     }
   }
 
-  // Request camera permission when user starts typing
-  const requestCameraPermission = useCallback(async () => {
-    if (cameraPermissionRequested) return
-    
-    try {
-      setCameraPermissionRequested(true)
-      setCameraPermissionDenied(false)
-      
-      // Request camera permission
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          width: { ideal: 320 },
-          height: { ideal: 240 },
-          facingMode: 'user'
-        },
-        audio: false
-      })
-      
-      // Permission granted - start background detection
-      setCameraPermissionGranted(true)
-      setIsBackgroundDetection(true)
-      
-      // Stop the stream immediately - we just needed permission
-      stream.getTracks().forEach(track => track.stop())
-      
-      console.log('Camera permission granted - background detection ready')
-      
-    } catch (error) {
-      console.log('Camera permission denied or not available:', error)
-      setCameraPermissionGranted(false)
-      setCameraPermissionDenied(true)
-      setIsBackgroundDetection(false)
-    }
-  }, [cameraPermissionRequested])
 
-  // Monitor for typing activity to trigger camera permission request
-  useEffect(() => {
-    const handleKeyPress = () => {
-      if (!cameraPermissionRequested) {
-        requestCameraPermission()
-      }
-    }
 
-    // Add event listeners to all form inputs
-    const inputs = document.querySelectorAll('input, textarea, select')
-    inputs.forEach(input => {
-      input.addEventListener('keydown', handleKeyPress)
-      input.addEventListener('input', handleKeyPress)
-    })
-
-    return () => {
-      inputs.forEach(input => {
-        input.removeEventListener('keydown', handleKeyPress)
-        input.removeEventListener('input', handleKeyPress)
-      })
-    }
-  }, [cameraPermissionRequested, requestCameraPermission])
-
-  const handleBackgroundDetectionComplete = useCallback(async (detectionResult: any) => {
-    try {
-      // Send detection data to API
-      const response = await fetch('/api/human-verification', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          eyeBlinkRate: detectionResult.eyeBlinkRate,
-          bodyMovementScore: detectionResult.bodyMovementScore,
-          facialLandmarks: detectionResult.facialLandmarks,
-          livenessScore: detectionResult.livenessScore,
-          detectionDuration: 10, // 10 seconds background detection
-          flags: detectionResult.flags
-        })
-      })
-
-      if (response.ok) {
-        const result = await response.json()
-        setHumanVerificationResult(result)
-        
-        console.log('Background human verification completed:', result)
-        
-        // Update analysis result based on background human verification
-        if (!result.isHuman) {
-          console.warn('Background detection: Human verification failed')
-        } else {
-          console.log('Background detection: Human verified successfully')
-        }
-      }
-    } catch (error) {
-      console.error('Background human verification API error:', error)
-    }
-  }, [])
-
-  const handleCameraDetectionComplete = useCallback(async (detectionResult: any) => {
-    try {
-      // Send detection data to API
-      const response = await fetch('/api/human-verification', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          eyeBlinkRate: detectionResult.eyeBlinkRate,
-          bodyMovementScore: detectionResult.bodyMovementScore,
-          facialLandmarks: detectionResult.facialLandmarks,
-          livenessScore: detectionResult.livenessScore,
-          detectionDuration: 12, // 12 seconds detection
-          flags: detectionResult.flags
-        })
-      })
-
-      if (response.ok) {
-        const result = await response.json()
-        setHumanVerificationResult(result)
-        
-        // Update analysis result based on human verification
-        if (!result.isHuman) {
-          setAnalysisResult({
-            status: 'high',
-            message: 'Human verification failed - High fraud risk detected',
-            riskFactors: [
-              'Failed human verification',
-              ...result.recommendations.slice(0, 3)
-            ]
-          })
-        } else if (result.riskScore > 30) {
-          setAnalysisResult({
-            status: 'moderate',
-            message: 'Human verified but with moderate risk factors',
-            riskFactors: result.recommendations.slice(0, 2)
-          })
-        } else {
-          setAnalysisResult({
-            status: 'verified',
-            message: 'Human verified - Low fraud risk',
-            riskFactors: []
-          })
-        }
-      }
-    } catch (error) {
-      console.error('Human verification API error:', error)
-      setAnalysisResult({
-        status: 'high',
-        message: 'Human verification failed - Unable to process',
-        riskFactors: ['Verification system error']
-      })
-    }
-    
-    setShowCameraDetection(false)
-  }, [])
 
   const downloadReport = async () => {
     if (!analysisResult) return
@@ -828,51 +803,6 @@ Report generated by EduSecure AI Behavioral Analysis System
               Apply for your education loan with confidence. Our AI-powered system protects 
               both you and the lender from fraudulent applications by monitoring your behavior patterns.
             </p>
-            
-            {/* Camera Permission Status */}
-            {cameraPermissionRequested && (
-              <motion.div
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="mt-6 p-4 rounded-lg border max-w-md mx-auto"
-              >
-                {cameraPermissionGranted ? (
-                  <div className="flex items-center justify-center space-x-2 text-green-600">
-                    <Camera className="h-5 w-5" />
-                    <span className="text-sm font-medium">Camera permission granted - Background monitoring active</span>
-                  </div>
-                ) : cameraPermissionDenied ? (
-                  <div className="flex flex-col items-center space-y-3 text-red-600">
-                    <div className="flex items-center space-x-2">
-                      <XCircle className="h-5 w-5" />
-                      <span className="text-sm font-medium">Camera access required for form submission</span>
-                    </div>
-                    <motion.button
-                      onClick={() => {
-                        setCameraPermissionRequested(false)
-                        setCameraPermissionDenied(false)
-                        requestCameraPermission()
-                      }}
-                      className="px-4 py-2 bg-red-600 text-white rounded-lg text-sm font-medium hover:bg-red-700 transition-colors"
-                      whileHover={{ scale: 1.05 }}
-                      whileTap={{ scale: 0.95 }}
-                    >
-                      <Camera className="h-4 w-4 mr-2 inline" />
-                      Retry Camera Access
-                    </motion.button>
-                    <p className="text-xs text-red-500 text-center max-w-sm">
-                      For security reasons, camera access is mandatory to prevent fraudulent applications. 
-                      Please allow camera access to continue with your loan application.
-                    </p>
-                  </div>
-                ) : (
-                  <div className="flex items-center justify-center space-x-2 text-yellow-600">
-                    <Camera className="h-5 w-5" />
-                    <span className="text-sm font-medium">Camera permission requested - Please allow access for enhanced security</span>
-                  </div>
-                )}
-              </motion.div>
-            )}
           </motion.div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -886,27 +816,6 @@ Report generated by EduSecure AI Behavioral Analysis System
               >
                 <h2 className="text-2xl font-semibold text-primary mb-6">Application Form</h2>
                 
-                {/* Camera Permission Warning */}
-                {cameraPermissionDenied && (
-                  <motion.div
-                    initial={{ opacity: 0, y: -10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg"
-                  >
-                    <div className="flex items-start space-x-3">
-                      <XCircle className="h-5 w-5 text-red-500 mt-0.5 flex-shrink-0" />
-                      <div>
-                        <h3 className="text-sm font-semibold text-red-800 mb-1">
-                          Form Submission Blocked
-                        </h3>
-                        <p className="text-sm text-red-700">
-                          Camera access is required for security verification. Please allow camera access to continue with your application.
-                        </p>
-                      </div>
-                    </div>
-                  </motion.div>
-                )}
-                
                 <form onSubmit={handleSubmit} className="space-y-6">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
@@ -919,11 +828,14 @@ Report generated by EduSecure AI Behavioral Analysis System
                         value={formData.fullName}
                         onChange={handleInputChange}
                         onKeyDown={handleKeyDown}
-                        className={`input-field ${isFormDisabled ? 'opacity-50 cursor-not-allowed' : ''}`}
-                        placeholder="Enter your full name"
+                        className={`input-field ${isFormDisabled ? 'opacity-50 cursor-not-allowed' : ''} ${getFieldError('name') ? 'border-red-500' : ''}`}
+                        placeholder="Enter your full name (A-Z, a-z, spaces only)"
                         required
                         disabled={isFormDisabled}
                       />
+                      {getFieldError('name') && (
+                        <p className="text-red-500 text-sm mt-1">{getFieldError('name')}</p>
+                      )}
                     </div>
                     
                     <div>
@@ -936,11 +848,14 @@ Report generated by EduSecure AI Behavioral Analysis System
                         value={formData.email}
                         onChange={handleInputChange}
                         onKeyDown={handleKeyDown}
-                        className={`input-field ${isFormDisabled ? 'opacity-50 cursor-not-allowed' : ''}`}
-                        placeholder="Enter your email"
+                        className={`input-field ${isFormDisabled ? 'opacity-50 cursor-not-allowed' : ''} ${getFieldError('email') ? 'border-red-500' : ''}`}
+                        placeholder="Enter your email (example@domain.com)"
                         required
                         disabled={isFormDisabled}
                       />
+                      {getFieldError('email') && (
+                        <p className="text-red-500 text-sm mt-1">{getFieldError('email')}</p>
+                      )}
                     </div>
                     
                     <div>
@@ -953,11 +868,14 @@ Report generated by EduSecure AI Behavioral Analysis System
                         value={formData.collegeName}
                         onChange={handleInputChange}
                         onKeyDown={handleKeyDown}
-                        className={`input-field ${isFormDisabled ? 'opacity-50 cursor-not-allowed' : ''}`}
-                        placeholder="Enter college name"
+                        className={`input-field ${isFormDisabled ? 'opacity-50 cursor-not-allowed' : ''} ${getFieldError('college') ? 'border-red-500' : ''}`}
+                        placeholder="Enter college name (A-Z, a-z, spaces only)"
                         required
                         disabled={isFormDisabled}
                       />
+                      {getFieldError('college') && (
+                        <p className="text-red-500 text-sm mt-1">{getFieldError('college')}</p>
+                      )}
                     </div>
                     
                     <div>
@@ -968,7 +886,7 @@ Report generated by EduSecure AI Behavioral Analysis System
                         name="course"
                         value={formData.course}
                         onChange={handleInputChange}
-                        className={`input-field ${isFormDisabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+                        className={`input-field ${isFormDisabled ? 'opacity-50 cursor-not-allowed' : ''} ${getFieldError('course') ? 'border-red-500' : ''}`}
                         required
                         disabled={isFormDisabled}
                       >
@@ -980,6 +898,9 @@ Report generated by EduSecure AI Behavioral Analysis System
                         <option value="Science">Science</option>
                         <option value="Law">Law</option>
                       </select>
+                      {getFieldError('course') && (
+                        <p className="text-red-500 text-sm mt-1">{getFieldError('course')}</p>
+                      )}
                     </div>
                     
                     <div>
@@ -992,13 +913,16 @@ Report generated by EduSecure AI Behavioral Analysis System
                         value={formData.loanAmount}
                         onChange={handleInputChange}
                         onKeyDown={handleKeyDown}
-                        className={`input-field ${isFormDisabled ? 'opacity-50 cursor-not-allowed' : ''}`}
-                        placeholder="Enter loan amount"
-                        min="10000"
-                        max="2000000"
+                        className={`input-field ${isFormDisabled ? 'opacity-50 cursor-not-allowed' : ''} ${getFieldError('amount') ? 'border-red-500' : ''}`}
+                        placeholder="Enter loan amount (₹1,000 - ₹1,00,00,000)"
+                        min="1000"
+                        max="10000000"
                         required
                         disabled={isFormDisabled}
                       />
+                      {getFieldError('amount') && (
+                        <p className="text-red-500 text-sm mt-1">{getFieldError('amount')}</p>
+                      )}
                     </div>
                     
                     <div>
@@ -1011,12 +935,15 @@ Report generated by EduSecure AI Behavioral Analysis System
                         value={formData.panNumber}
                         onChange={handleInputChange}
                         onKeyDown={handleKeyDown}
-                        className={`input-field ${isFormDisabled ? 'opacity-50 cursor-not-allowed' : ''}`}
-                        placeholder="ABCDE1234F"
+                        className={`input-field ${isFormDisabled ? 'opacity-50 cursor-not-allowed' : ''} ${getFieldError('pan') ? 'border-red-500' : ''}`}
+                        placeholder="ABCDE1234F (5 letters, 4 digits, 1 letter)"
                         maxLength={10}
                         required
                         disabled={isFormDisabled}
                       />
+                      {getFieldError('pan') && (
+                        <p className="text-red-500 text-sm mt-1">{getFieldError('pan')}</p>
+                      )}
                     </div>
                   </div>
                   
@@ -1054,7 +981,7 @@ Report generated by EduSecure AI Behavioral Analysis System
                         ))}
                       </div>
                     )}
-                  </div>
+                              </div>
                   
                   <motion.button
                     type="submit"
@@ -1066,7 +993,7 @@ Report generated by EduSecure AI Behavioral Analysis System
                     {isFormDisabled ? 'Camera Access Required' : 'Submit Application'}
                   </motion.button>
                 </form>
-              </motion.div>
+                  </motion.div>
             </div>
             
             {/* Behavioral Analytics Panel */}
@@ -1095,7 +1022,7 @@ Report generated by EduSecure AI Behavioral Analysis System
                       </span>
                     </div>
                   </div>
-                  
+
                   <div className="flex items-center justify-between p-3 bg-muted rounded-lg">
                     <div className="flex items-center space-x-2">
                       <Shield className="w-4 h-4 text-primary" />
@@ -1108,7 +1035,7 @@ Report generated by EduSecure AI Behavioral Analysis System
                       </span>
                     </div>
                   </div>
-                  
+
                   <div className="flex items-center justify-between p-3 bg-muted rounded-lg">
                     <div className="flex items-center space-x-2">
                       <Eye className="w-4 h-4 text-primary" />
@@ -1268,16 +1195,6 @@ Report generated by EduSecure AI Behavioral Analysis System
                       <Download className="h-4 w-4 mr-2" />
                       Download Report
                     </motion.button>
-                    
-                    <motion.button
-                      onClick={() => setShowCameraDetection(true)}
-                      className="btn-primary px-6 py-2 text-sm font-medium"
-                      whileHover={{ scale: 1.02 }}
-                      whileTap={{ scale: 0.98 }}
-                    >
-                      <Camera className="h-4 w-4 mr-2" />
-                      Human Verification
-                    </motion.button>
                   </div>
                 </>
               )}
@@ -1285,19 +1202,6 @@ Report generated by EduSecure AI Behavioral Analysis System
           </motion.div>
         )}
         
-        {/* Camera Detection Modal */}
-        {showCameraDetection && (
-          <CameraDetection
-            onDetectionComplete={handleCameraDetectionComplete}
-            onClose={() => setShowCameraDetection(false)}
-          />
-        )}
-        
-        {/* Background Detection */}
-        <BackgroundDetection
-          onDetectionComplete={handleBackgroundDetectionComplete}
-          isActive={cameraPermissionGranted && isBackgroundDetection}
-        />
       </AnimatePresence>
     </div>
   )
